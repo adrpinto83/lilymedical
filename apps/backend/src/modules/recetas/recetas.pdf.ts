@@ -12,16 +12,15 @@ type RecetaConDetalle = Prisma.RecetaGetPayload<{
   include: { items: true; paciente: true; historiaClinica: { select: { alergias: true } } };
 }>;
 
-// Cada tarjeta es media carta apaisada (8.5" x 5.5"); la hoja carta lleva dos.
-const ANCHO_TARJETA = 612;
-const ALTO_TARJETA = 396;
-const BOX_Y = 108;
-const BOX_ALTURA = 246;
+const BOX_Y = 128;
+const BOX_ALTURA = 400;
 const BOX_X = 34;
-const BOX_ANCHO = ANCHO_TARJETA - 2 * BOX_X;
+const BOX_ANCHO = 328;
+const ANCHO_TARJETA = 396; // media carta; la hoja es carta horizontal (2 tarjetas)
 
-// Hoja carta con dos tarjetas: arriba el récipe (qué se indica) y abajo las
-// indicaciones (cómo usarlo). Se imprimen juntas y se cortan por la mitad.
+// Hoja carta horizontal con dos tarjetas de media carta, igual que el
+// talonario físico: a la izquierda el récipe (qué se indica) y a la derecha
+// las indicaciones (cómo usarlo). Se imprimen juntas y se cortan por la mitad.
 export async function generarRecetaPdf(
   doc: PDFKit.PDFDocument,
   receta: RecetaConDetalle,
@@ -30,7 +29,7 @@ export async function generarRecetaPdf(
   await dibujarTarjeta(doc, receta, membrete, receta.tipo === "MEDICAMENTO" ? "Recipe" : "Orden de terapia", dibujarRecipe(doc, receta));
 
   doc.save();
-  doc.translate(0, ALTO_TARJETA);
+  doc.translate(ANCHO_TARJETA, 0);
   await dibujarTarjeta(doc, receta, membrete, "Indicaciones", dibujarIndicaciones(doc, receta));
   doc.restore();
 
@@ -39,8 +38,8 @@ export async function generarRecetaPdf(
     .strokeColor("#dbe7ee")
     .lineWidth(0.5)
     .dash(4, { space: 4 })
-    .moveTo(12, ALTO_TARJETA)
-    .lineTo(ANCHO_TARJETA - 12, ALTO_TARJETA)
+    .moveTo(ANCHO_TARJETA, 12)
+    .lineTo(ANCHO_TARJETA, 600)
     .stroke()
     .undash();
 }
@@ -52,9 +51,9 @@ async function dibujarTarjeta(
   etiqueta: string,
   dibujarContenido: (y: number) => void
 ) {
-  await dibujarEncabezadoTarjeta(doc, membrete, receta.codigoVerificacion, ANCHO_TARJETA);
-  dibujarLineaCredenciales(doc, membrete, 82, ANCHO_TARJETA);
-  dibujarCajaContenido(doc, BOX_Y, BOX_ALTURA, ANCHO_TARJETA);
+  await dibujarEncabezadoTarjeta(doc, membrete, receta.codigoVerificacion);
+  dibujarLineaCredenciales(doc, membrete, 100);
+  dibujarCajaContenido(doc, BOX_Y, BOX_ALTURA);
 
   let y = dibujarCamposPaciente(doc, BOX_Y + 14, receta.paciente, receta.fecha);
 
@@ -70,7 +69,7 @@ async function dibujarTarjeta(
   doc.fillColor("#7c8c81").font("Display-Semi").fontSize(12).text(etiqueta, BOX_X, y);
   dibujarContenido(doc.y + 8);
 
-  dibujarPieContacto(doc, membrete, BOX_Y + BOX_ALTURA + 8);
+  dibujarPieContacto(doc, membrete, BOX_Y + BOX_ALTURA + 16);
 }
 
 function dibujarTitulo(doc: PDFKit.PDFDocument, index: number, titulo: string, y: number) {
@@ -91,7 +90,7 @@ function dibujarDetalle(doc: PDFKit.PDFDocument, partes: (string | null | undefi
   }
 }
 
-// Mitad de arriba: diagnóstico y lo que se indica (medicamento y
+// Mitad izquierda: diagnóstico y lo que se indica (medicamento y
 // presentación, o tipo de terapia y número de sesiones).
 function dibujarRecipe(doc: PDFKit.PDFDocument, receta: RecetaConDetalle) {
   return (y: number) => {
@@ -126,7 +125,7 @@ function dibujarRecipe(doc: PDFKit.PDFDocument, receta: RecetaConDetalle) {
   };
 }
 
-// Mitad de abajo: cómo usar cada ítem (dosis, frecuencia, duración u
+// Mitad derecha: cómo usar cada ítem (dosis, frecuencia, duración u
 // observaciones de la terapia) y las indicaciones generales.
 function dibujarIndicaciones(doc: PDFKit.PDFDocument, receta: RecetaConDetalle) {
   return (y: number) => {
