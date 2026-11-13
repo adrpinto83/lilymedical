@@ -382,7 +382,7 @@ export async function enviarRecetaPorCorreo(recetaId: string): Promise<Resultado
   const para = exigirCorreo(receta.paciente.email);
 
   const membrete = await construirMembrete(receta.medicoId);
-  const archivo = await generarPdfEnMemoria("MEDIA_CARTA", (doc) => generarRecetaPdf(doc, receta, membrete));
+  const archivo = await generarPdfEnMemoria("CARTA_DOS_TARJETAS", (doc) => generarRecetaPdf(doc, receta, membrete));
   const correo = plantillas.recetaEnviada(
     receta.paciente,
     {

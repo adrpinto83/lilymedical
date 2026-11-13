@@ -69,17 +69,22 @@ function registrarFuentes(doc: PDFKit.PDFDocument) {
 }
 
 // Tamaños de página: "MEDIA_CARTA" para documentos tipo recetario/constancia
-// (igual al formato físico que ya usa el consultorio), "CARTA" para reportes
-// más largos como la historia clínica completa.
+// (igual al formato físico que ya usa el consultorio), "CARTA_DOS_TARJETAS"
+// para dos tarjetas apaisadas, una arriba y otra abajo, en una sola hoja carta
+// (récipe + indicaciones), "CARTA" para reportes más largos como la historia clínica.
 // `bufferPages` retiene las páginas hasta el final para poder volver a ellas
 // (ej. numerar "Página X de Y" cuando ya se sabe el total).
+export type TamanoPdf = "CARTA" | "MEDIA_CARTA" | "CARTA_DOS_TARJETAS";
+
 export function crearDocumentoPdf(
-  tamano: "CARTA" | "MEDIA_CARTA" = "CARTA",
+  tamano: TamanoPdf = "CARTA",
   opciones: { bufferPages?: boolean } = {}
 ): PDFKit.PDFDocument {
   const doc =
     tamano === "MEDIA_CARTA"
       ? new PDFDocument({ size: [396, 612], margin: 0, bufferPages: opciones.bufferPages }) // 5.5" x 8.5"
+      : tamano === "CARTA_DOS_TARJETAS"
+      ? new PDFDocument({ size: "LETTER", margin: 0, bufferPages: opciones.bufferPages })
       : new PDFDocument({ size: "LETTER", margin: 50, bufferPages: opciones.bufferPages });
   registrarFuentes(doc);
   return doc;
@@ -95,7 +100,7 @@ export function enviarPdfComoRespuesta(doc: PDFKit.PDFDocument, res: Response, n
 
 // Para adjuntar el PDF a un correo en vez de transmitirlo como respuesta HTTP.
 export async function generarPdfEnMemoria(
-  tamano: "CARTA" | "MEDIA_CARTA",
+  tamano: TamanoPdf,
   escribir: (doc: PDFKit.PDFDocument) => void | Promise<void>
 ): Promise<Buffer> {
   const doc = crearDocumentoPdf(tamano);
@@ -137,11 +142,13 @@ function dibujarLogo(doc: PDFKit.PDFDocument, x: number, y: number, width: numbe
 }
 
 // Encabezado tipo "tarjeta de receta": logo + nombre del médico + QR de
-// Instagram, y debajo la línea de credenciales (MPPS/CMA/RIF).
+// Instagram, y debajo la línea de credenciales (MPPS/CMA/RIF). `ancho` es
+// el de la tarjeta: media carta vertical (396) o apaisada (612).
 export async function dibujarEncabezadoTarjeta(
   doc: PDFKit.PDFDocument,
   membrete: Membrete,
-  codigoVerificacion?: string
+  codigoVerificacion?: string,
+  ancho = 396
 ) {
   const M = 22;
   const logoW = 66;
@@ -163,7 +170,7 @@ export async function dibujarEncabezadoTarjeta(
 
   // Divisor vertical + QR (Instagram del consultorio)
   const qrSize = 56;
-  const qrX = 396 - M - qrSize;
+  const qrX = ancho - M - qrSize;
   doc
     .strokeColor(GRIS_CLARO)
     .lineWidth(1)
@@ -177,7 +184,7 @@ export async function dibujarEncabezadoTarjeta(
   }
 }
 
-export function dibujarLineaCredenciales(doc: PDFKit.PDFDocument, membrete: Membrete, y: number) {
+export function dibujarLineaCredenciales(doc: PDFKit.PDFDocument, membrete: Membrete, y: number, ancho = 396) {
   const items = [
     membrete.colegiatura ? `MPPS: ${membrete.colegiatura}` : null,
     membrete.cma ? `CMA: ${membrete.cma}` : null,
@@ -195,15 +202,15 @@ export function dibujarLineaCredenciales(doc: PDFKit.PDFDocument, membrete: Memb
     .strokeColor(GRIS_CLARO)
     .lineWidth(1)
     .moveTo(22, y + 16)
-    .lineTo(374, y + 16)
+    .lineTo(ancho - 22, y + 16)
     .stroke();
 }
 
 // Caja con esquinas inferiores redondeadas (como el recetario físico),
 // con marca de agua del logo de fondo.
-export function dibujarCajaContenido(doc: PDFKit.PDFDocument, y: number, alturaCaja: number) {
+export function dibujarCajaContenido(doc: PDFKit.PDFDocument, y: number, alturaCaja: number, ancho = 396) {
   const x = 20;
-  const w = 356;
+  const w = ancho - 40;
   const radius = 18;
 
   doc

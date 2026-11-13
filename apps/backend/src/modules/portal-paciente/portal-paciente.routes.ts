@@ -45,7 +45,7 @@ router.get("/documentos", async (req, res) => {
 router.get("/documentos/recetas/:id/pdf", async (req, res) => {
   const receta = await portalService.obtenerMiRecetaParaPdf(req.user!.sub, req.params.id);
   const membrete = await construirMembrete(receta.medicoId);
-  const doc = crearDocumentoPdf("MEDIA_CARTA");
+  const doc = crearDocumentoPdf("CARTA_DOS_TARJETAS");
   enviarPdfComoRespuesta(doc, res, `${receta.numeroReceta}.pdf`);
   await generarRecetaPdf(doc, receta, membrete);
   doc.end();

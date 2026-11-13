@@ -28,7 +28,7 @@ router.post("/", auditLog("CREAR"), validateBody(crearRecetaSchema), async (req,
 router.get("/:id/pdf", auditLog("VER"), async (req, res) => {
   const receta = await recetasService.obtenerRecetaParaPdf(req.params.id);
   const membrete = await construirMembrete(receta.medicoId);
-  const doc = crearDocumentoPdf("MEDIA_CARTA");
+  const doc = crearDocumentoPdf("CARTA_DOS_TARJETAS");
   enviarPdfComoRespuesta(doc, res, `${receta.numeroReceta}.pdf`);
   await generarRecetaPdf(doc, receta, membrete);
   doc.end();

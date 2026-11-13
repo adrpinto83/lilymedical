@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { generarPdfEnMemoria } from "../../lib/pdf";
+import { generarRecetaPdf } from "./recetas.pdf";
+
+const membrete = { medicoNombre: "Lilia", medicoApellido: "Figuera", tituloProfesional: "Médico Fisiatra", colegiatura: "73766" };
+const paginas = (pdf: Buffer) => (pdf.toString("latin1").match(/\/Type \/Page\b/g) ?? []).length;
+
+describe("PDF de récipe", () => {
+  it("el récipe y las indicaciones salen en la misma hoja", async () => {
+    const receta = {
+      tipo: "MEDICAMENTO",
+      codigoVerificacion: "abc",
+      fecha: new Date("2026-11-13T14:00:00Z"),
+      diagnostico: "Lumbalgia mecánica",
+      indicacionesGenerales: "Reposo relativo por 3 días",
+      fechaVencimiento: null,
+      paciente: { nombres: "Julio", apellidos: "Romero", documento: "5196083", fechaNacimiento: new Date("1960-03-01") },
+      historiaClinica: { alergias: "Penicilina" },
+      items: [
+        { medicamento: "Ibuprofeno", presentacion: "Tabletas 400 mg", dosis: "1 tableta", frecuencia: "cada 8 horas", duracion: "5 días" },
+        { medicamento: "Tiocolchicósido", presentacion: "Cápsulas 4 mg", dosis: "1 cápsula", frecuencia: "cada 12 horas", duracion: "7 días" },
+      ],
+    } as never;
+    const pdf = await generarPdfEnMemoria("CARTA_DOS_TARJETAS", (doc) => generarRecetaPdf(doc, receta, membrete));
+    expect(paginas(pdf)).toBe(1);
+  });
+});
