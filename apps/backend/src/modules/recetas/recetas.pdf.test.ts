@@ -24,4 +24,24 @@ describe("PDF de récipe", () => {
     const pdf = await generarPdfEnMemoria("CARTA_DOS_TARJETAS", (doc) => generarRecetaPdf(doc, receta, membrete));
     expect(paginas(pdf)).toBe(1);
   });
+
+  it("la orden de exámenes sale en una hoja con los estudios y su preparación", async () => {
+    const orden = {
+      tipo: "ORDEN_ESTUDIOS",
+      codigoVerificacion: "def",
+      fecha: new Date("2026-12-14T14:00:00Z"),
+      diagnostico: "1) Lumbociática L4-L5\n2) Síndrome del túnel carpiano (D)",
+      indicacionesGenerales: "Traer los resultados a la próxima consulta",
+      fechaVencimiento: null,
+      paciente: { nombres: "Julio", apellidos: "Romero", documento: "5196083", fechaNacimiento: new Date("1960-03-01") },
+      historiaClinica: { alergias: null },
+      items: [
+        { estudio: "Rx de columna lumbosacra AP y lateral", observaciones: null },
+        { estudio: "Hematología completa, VSG, PCR", observaciones: "Ayuno de 8 horas" },
+        { estudio: "EMG y estudio de conducción nerviosa de miembros superiores", observaciones: null },
+      ],
+    } as never;
+    const pdf = await generarPdfEnMemoria("CARTA_DOS_TARJETAS", (doc) => generarRecetaPdf(doc, orden, membrete));
+    expect(paginas(pdf)).toBe(1);
+  });
 });

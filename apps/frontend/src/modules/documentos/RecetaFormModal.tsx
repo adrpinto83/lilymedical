@@ -9,6 +9,7 @@ import {
   crearPlantillaReceta,
   eliminarPlantillaReceta,
 } from "../../services/plantillasReceta";
+import { obtenerHistoriaPorPaciente } from "../../services/historiasClinicas";
 import { getErrorMessage } from "../../services/api";
 
 const itemVacioMedicamento = (): ItemRecetaInput => ({
@@ -23,14 +24,28 @@ const itemVacioTerapia = (): ItemRecetaInput => ({
   sesiones: undefined,
   observaciones: "",
 });
+const itemVacioEstudio = (): ItemRecetaInput => ({
+  estudio: "",
+  observaciones: "",
+});
+const itemVacio = (tipo: TipoReceta) =>
+  tipo === "MEDICAMENTO" ? itemVacioMedicamento() : tipo === "ORDEN_ESTUDIOS" ? itemVacioEstudio() : itemVacioTerapia();
+
+const TEXTOS: Record<TipoReceta, { titulo: string; lista: string; agregar: string }> = {
+  MEDICAMENTO: { titulo: "Nueva receta", lista: "Medicamentos", agregar: "medicamento" },
+  ORDEN_TERAPIA: { titulo: "Nueva orden de terapia", lista: "Terapias indicadas", agregar: "terapia" },
+  ORDEN_ESTUDIOS: { titulo: "Nueva orden de exámenes", lista: "Exámenes y estudios", agregar: "examen o estudio" },
+};
 
 export function RecetaFormModal({
   open,
   onClose,
   onCreated,
   pacienteId,
+  tipoInicial = "MEDICAMENTO",
 }: {
   open: boolean;
+  tipoInicial?: TipoReceta;
   onClose: () => void;
   onCreated: () => void;
   pacienteId: string;
@@ -47,18 +62,30 @@ export function RecetaFormModal({
   useEffect(() => {
     if (open) {
       listarPlantillasReceta().then(setFavoritos).catch(() => setFavoritos([]));
+      if (tipoInicial !== tipo) cambiarTipo(tipoInicial);
     }
-  }, [open]);
+    // Solo al abrir: si se cierra sin guardar y se reabre con el mismo tipo,
+    // se conserva lo que ya se había escrito.
+  }, [open, tipoInicial]);
 
   function cambiarTipo(nuevoTipo: TipoReceta) {
     setTipo(nuevoTipo);
-    setItems([nuevoTipo === "MEDICAMENTO" ? itemVacioMedicamento() : itemVacioTerapia()]);
+    setItems([itemVacio(nuevoTipo)]);
+    // Una orden de exámenes casi siempre lleva el diagnóstico que la
+    // justifica: se trae el de la historia si aún no se escribió ninguno.
+    if (nuevoTipo === "ORDEN_ESTUDIOS") {
+      obtenerHistoriaPorPaciente(pacienteId)
+        .then((h) => setDiagnostico((actual) => actual || h.diagnosticoPrincipal || ""))
+        .catch(() => {});
+    }
   }
 
   const favoritosDelTipo = favoritos.filter((f) => f.tipo === tipo);
 
   function etiquetaFavorito(f: PlantillaReceta) {
-    return f.tipo === "MEDICAMENTO" ? f.medicamento || "—" : f.tipoTerapia || "—";
+    if (f.tipo === "MEDICAMENTO") return f.medicamento || "—";
+    if (f.tipo === "ORDEN_ESTUDIOS") return f.estudio || "—";
+    return f.tipoTerapia || "—";
   }
 
   function agregarDesdeFavorito(favorito: PlantillaReceta) {
@@ -98,17 +125,16 @@ export function RecetaFormModal({
         tipo,
         diagnostico: diagnostico || undefined,
         indicacionesGenerales: indicacionesGenerales || undefined,
-        fechaVencimiento: fechaVencimiento || undefined,
+        fechaVencimiento: (tipo !== "ORDEN_ESTUDIOS" && fechaVencimiento) || undefined,
         items,
       });
       onCreated();
       onClose();
       await abrirPdfReceta(receta.id);
-      setTipo("MEDICAMENTO");
       setDiagnostico("");
       setIndicacionesGenerales("");
       setFechaVencimiento("");
-      setItems([itemVacioMedicamento()]);
+      setItems([itemVacio(tipo)]);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -117,18 +143,24 @@ export function RecetaFormModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Nueva receta" wide>
+    <Modal open={open} onClose={onClose} title={TEXTOS[tipo].titulo} wide>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <Select label="Tipo" value={tipo} onChange={(e) => cambiarTipo(e.target.value as TipoReceta)}>
           <option value="MEDICAMENTO">Receta de medicamentos</option>
           <option value="ORDEN_TERAPIA">Orden de terapia</option>
+          <option value="ORDEN_ESTUDIOS">Orden de exámenes (Rx, RM, laboratorio, EMG…)</option>
         </Select>
 
-        <Input label="Diagnóstico (opcional)" value={diagnostico} onChange={(e) => setDiagnostico(e.target.value)} />
+        <Textarea
+          label="Diagnóstico (opcional)"
+          rows={2}
+          value={diagnostico}
+          onChange={(e) => setDiagnostico(e.target.value)}
+        />
 
         <div className="flex flex-col gap-3">
           <span className="text-sm font-medium text-slate-700">
-            {tipo === "MEDICAMENTO" ? "Medicamentos" : "Terapias indicadas"}
+            {TEXTOS[tipo].lista}
           </span>
 
           {favoritosDelTipo.length > 0 && (
@@ -187,6 +219,20 @@ export function RecetaFormModal({
                       onChange={(e) => actualizarItem(index, { duracion: e.target.value })}
                     />
                   </div>
+                ) : tipo === "ORDEN_ESTUDIOS" ? (
+                  <div className="grid flex-1 grid-cols-1 gap-2">
+                    <Input
+                      placeholder="Examen o estudio (ej. Rx de columna lumbosacra AP y lateral)"
+                      required
+                      value={item.estudio}
+                      onChange={(e) => actualizarItem(index, { estudio: e.target.value })}
+                    />
+                    <Input
+                      placeholder="Indicaciones o preparación (ej. ayuno de 8 horas)"
+                      value={item.observaciones}
+                      onChange={(e) => actualizarItem(index, { observaciones: e.target.value })}
+                    />
+                  </div>
                 ) : (
                   <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-3">
                     <Input
@@ -240,10 +286,10 @@ export function RecetaFormModal({
             variant="ghost"
             className="self-start"
             onClick={() =>
-              setItems((prev) => [...prev, tipo === "MEDICAMENTO" ? itemVacioMedicamento() : itemVacioTerapia()])
+              setItems((prev) => [...prev, itemVacio(tipo)])
             }
           >
-            + Agregar {tipo === "MEDICAMENTO" ? "medicamento" : "terapia"}
+            + Agregar {TEXTOS[tipo].agregar}
           </Button>
         </div>
 
@@ -253,13 +299,15 @@ export function RecetaFormModal({
           onChange={(e) => setIndicacionesGenerales(e.target.value)}
         />
 
-        <Input
-          label="Válida hasta (opcional)"
-          type="date"
-          value={fechaVencimiento}
-          onChange={(e) => setFechaVencimiento(e.target.value)}
-          hint="Para tratamientos crónicos repetibles"
-        />
+        {tipo !== "ORDEN_ESTUDIOS" && (
+          <Input
+            label="Válida hasta (opcional)"
+            type="date"
+            value={fechaVencimiento}
+            onChange={(e) => setFechaVencimiento(e.target.value)}
+            hint="Para tratamientos crónicos repetibles"
+          />
+        )}
 
         {error && <p className="text-sm text-red-600">{error}</p>}
 

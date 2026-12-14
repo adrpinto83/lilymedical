@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { TIPOS_RECETA } from "../recetas/recetas.tipos";
 
 export const crearPlantillaRecetaSchema = z.object({
-  tipo: z.enum(["MEDICAMENTO", "ORDEN_TERAPIA"]),
+  tipo: z.enum(TIPOS_RECETA),
   medicamento: z.string().optional(),
   presentacion: z.string().optional(),
   dosis: z.string().optional(),
@@ -10,6 +11,7 @@ export const crearPlantillaRecetaSchema = z.object({
   tipoTerapia: z.string().optional(),
   sesiones: z.number().int().positive().optional(),
   observaciones: z.string().optional(),
+  estudio: z.string().optional(),
 });
 
 export type CrearPlantillaRecetaInput = z.infer<typeof crearPlantillaRecetaSchema>;

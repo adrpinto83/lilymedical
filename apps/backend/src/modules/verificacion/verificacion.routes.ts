@@ -1,5 +1,6 @@
 import { Router } from "express";
 import * as recetasService from "../recetas/recetas.service";
+import { NOMBRE_TIPO_RECETA } from "../recetas/recetas.tipos";
 import * as constanciasService from "../constancias/constancias.service";
 
 const router = Router();
@@ -13,7 +14,7 @@ router.get("/:codigo", async (req, res) => {
   if (receta) {
     return res.json({
       valido: true,
-      tipo: receta.tipo === "MEDICAMENTO" ? "Receta médica" : "Orden de terapia",
+      tipo: NOMBRE_TIPO_RECETA[receta.tipo],
       numeroDocumento: receta.numeroReceta,
       fecha: receta.fecha,
       medico: `${receta.medico.nombre} ${receta.medico.apellido}`,

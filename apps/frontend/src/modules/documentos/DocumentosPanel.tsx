@@ -2,7 +2,15 @@ import { useEffect, useState, useCallback } from "react";
 import { Card, CardBody, CardHeader } from "../../components/ui/Card";
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
-import { Receta, ConstanciaMedica, PlanEjercicios, InformeMedico } from "../../types";
+import {
+  Receta,
+  ConstanciaMedica,
+  PlanEjercicios,
+  InformeMedico,
+  TipoReceta,
+  COLOR_TIPO_RECETA,
+  ETIQUETA_TIPO_RECETA,
+} from "../../types";
 import { listarRecetasPorPaciente, abrirPdfReceta } from "../../services/recetas";
 import { listarConstanciasPorPaciente, abrirPdfConstancia } from "../../services/constancias";
 import { listarPlanesPorPaciente, abrirPdfPlanEjercicios } from "../../services/planesEjercicios";
@@ -38,6 +46,11 @@ export function DocumentosPanel({ pacienteId }: { pacienteId: string }) {
   const [fechaEditando, setFechaEditando] = useState<{ id: string; fecha: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [recetaModalOpen, setRecetaModalOpen] = useState(false);
+  const [tipoRecetaNueva, setTipoRecetaNueva] = useState<TipoReceta>("MEDICAMENTO");
+  function nuevaReceta(tipo: TipoReceta) {
+    setTipoRecetaNueva(tipo);
+    setRecetaModalOpen(true);
+  }
   const [constanciaModalOpen, setConstanciaModalOpen] = useState(false);
   const [planModalOpen, setPlanModalOpen] = useState(false);
   const [exportarModalOpen, setExportarModalOpen] = useState(false);
@@ -145,7 +158,10 @@ export function DocumentosPanel({ pacienteId }: { pacienteId: string }) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => setRecetaModalOpen(true)}>+ Nueva receta</Button>
+          <Button onClick={() => nuevaReceta("MEDICAMENTO")}>+ Nueva receta</Button>
+          <Button variant="secondary" onClick={() => nuevaReceta("ORDEN_ESTUDIOS")}>
+            + Orden de exámenes
+          </Button>
           <Button variant="secondary" onClick={() => setInformeModalOpen(true)}>
             + Nuevo informe médico
           </Button>
@@ -166,7 +182,7 @@ export function DocumentosPanel({ pacienteId }: { pacienteId: string }) {
 
       <Card>
         <CardHeader>
-          <h2 className="text-sm font-semibold text-slate-900">Recetas emitidas</h2>
+          <h2 className="text-sm font-semibold text-slate-900">Recetas y órdenes emitidas</h2>
         </CardHeader>
         <CardBody className="p-0">
           {recetas.length === 0 ? (
@@ -178,9 +194,7 @@ export function DocumentosPanel({ pacienteId }: { pacienteId: string }) {
                   <div>
                     <p className="font-medium text-slate-900">
                       {r.numeroReceta}{" "}
-                      <Badge color={r.tipo === "MEDICAMENTO" ? "blue" : "green"}>
-                        {r.tipo === "MEDICAMENTO" ? "Medicamentos" : "Orden de terapia"}
-                      </Badge>
+                      <Badge color={COLOR_TIPO_RECETA[r.tipo]}>{ETIQUETA_TIPO_RECETA[r.tipo]}</Badge>
                     </p>
                     <p className="text-slate-500">
                       {format(new Date(r.fecha), "dd/MM/yyyy")} · {r.items.length} ítem(s)
@@ -334,6 +348,7 @@ export function DocumentosPanel({ pacienteId }: { pacienteId: string }) {
 
       <RecetaFormModal
         open={recetaModalOpen}
+        tipoInicial={tipoRecetaNueva}
         onClose={() => setRecetaModalOpen(false)}
         onCreated={cargar}
         pacienteId={pacienteId}

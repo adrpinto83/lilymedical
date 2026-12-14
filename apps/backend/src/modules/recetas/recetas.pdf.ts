@@ -18,6 +18,12 @@ const BOX_X = 34;
 const BOX_ANCHO = 328;
 const ANCHO_TARJETA = 396; // media carta; la hoja es carta horizontal (2 tarjetas)
 
+const ETIQUETA_RECIPE: Record<RecetaConDetalle["tipo"], string> = {
+  MEDICAMENTO: "Recipe",
+  ORDEN_TERAPIA: "Orden de terapia",
+  ORDEN_ESTUDIOS: "Orden de exámenes",
+};
+
 // Hoja carta horizontal con dos tarjetas de media carta, igual que el
 // talonario físico: a la izquierda el récipe (qué se indica) y a la derecha
 // las indicaciones (cómo usarlo). Se imprimen juntas y se cortan por la mitad.
@@ -26,7 +32,7 @@ export async function generarRecetaPdf(
   receta: RecetaConDetalle,
   membrete: Membrete
 ) {
-  await dibujarTarjeta(doc, receta, membrete, receta.tipo === "MEDICAMENTO" ? "Recipe" : "Orden de terapia", dibujarRecipe(doc, receta));
+  await dibujarTarjeta(doc, receta, membrete, ETIQUETA_RECIPE[receta.tipo], dibujarRecipe(doc, receta));
 
   doc.save();
   doc.translate(ANCHO_TARJETA, 0);
@@ -91,7 +97,7 @@ function dibujarDetalle(doc: PDFKit.PDFDocument, partes: (string | null | undefi
 }
 
 // Mitad izquierda: diagnóstico y lo que se indica (medicamento y
-// presentación, o tipo de terapia y número de sesiones).
+// presentación, tipo de terapia y número de sesiones, o el estudio).
 function dibujarRecipe(doc: PDFKit.PDFDocument, receta: RecetaConDetalle) {
   return (y: number) => {
     if (receta.diagnostico) {
@@ -106,6 +112,8 @@ function dibujarRecipe(doc: PDFKit.PDFDocument, receta: RecetaConDetalle) {
       if (receta.tipo === "MEDICAMENTO") {
         dibujarTitulo(doc, index, item.medicamento ?? "—", y);
         dibujarDetalle(doc, [item.presentacion]);
+      } else if (receta.tipo === "ORDEN_ESTUDIOS") {
+        dibujarTitulo(doc, index, item.estudio ?? "—", y);
       } else {
         dibujarTitulo(doc, index, item.tipoTerapia ?? "—", y);
         dibujarDetalle(doc, [item.sesiones ? `${item.sesiones} sesiones` : null]);
@@ -126,13 +134,17 @@ function dibujarRecipe(doc: PDFKit.PDFDocument, receta: RecetaConDetalle) {
 }
 
 // Mitad derecha: cómo usar cada ítem (dosis, frecuencia, duración u
-// observaciones de la terapia) y las indicaciones generales.
+// observaciones de la terapia o preparación del estudio) y las indicaciones
+// generales.
 function dibujarIndicaciones(doc: PDFKit.PDFDocument, receta: RecetaConDetalle) {
   return (y: number) => {
     receta.items.forEach((item, index) => {
       if (receta.tipo === "MEDICAMENTO") {
         dibujarTitulo(doc, index, item.medicamento ?? "—", y);
         dibujarDetalle(doc, [item.dosis, item.frecuencia, item.duracion]);
+      } else if (receta.tipo === "ORDEN_ESTUDIOS") {
+        dibujarTitulo(doc, index, item.estudio ?? "—", y);
+        dibujarDetalle(doc, [item.observaciones]);
       } else {
         dibujarTitulo(doc, index, item.tipoTerapia ?? "—", y);
         dibujarDetalle(doc, [item.observaciones]);

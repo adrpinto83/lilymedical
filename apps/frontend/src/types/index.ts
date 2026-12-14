@@ -11,7 +11,19 @@ export type SexoPaciente = "MASCULINO" | "FEMENINO" | "OTRO";
 export type EstadoCita = "PROGRAMADA" | "CONFIRMADA" | "ATENDIDA" | "CANCELADA" | "NO_ASISTIO";
 export type EstadoFactura = "PENDIENTE" | "PAGADA" | "PARCIAL" | "ANULADA";
 export type MetodoPago = "EFECTIVO" | "TARJETA" | "SEGURO" | "TRANSFERENCIA" | "PAGO_MOVIL" | "ZELLE" | "CASHEA";
-export type TipoReceta = "MEDICAMENTO" | "ORDEN_TERAPIA";
+export type TipoReceta = "MEDICAMENTO" | "ORDEN_TERAPIA" | "ORDEN_ESTUDIOS";
+
+export const ETIQUETA_TIPO_RECETA: Record<TipoReceta, string> = {
+  MEDICAMENTO: "Medicamentos",
+  ORDEN_TERAPIA: "Orden de terapia",
+  ORDEN_ESTUDIOS: "Orden de exámenes",
+};
+
+export const COLOR_TIPO_RECETA: Record<TipoReceta, "blue" | "green" | "amber"> = {
+  MEDICAMENTO: "blue",
+  ORDEN_TERAPIA: "green",
+  ORDEN_ESTUDIOS: "amber",
+};
 export type TipoEscala =
   | "BARTHEL"
   | "OSWESTRY"
@@ -241,6 +253,7 @@ export interface ItemReceta {
   tipoTerapia?: string | null;
   sesiones?: number | null;
   observaciones?: string | null;
+  estudio?: string | null;
 }
 
 export interface Receta {
@@ -268,6 +281,7 @@ export interface PlantillaReceta {
   tipoTerapia?: string | null;
   sesiones?: number | null;
   observaciones?: string | null;
+  estudio?: string | null;
 }
 
 export interface PlantillaEjercicio {

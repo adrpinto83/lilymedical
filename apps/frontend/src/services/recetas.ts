@@ -11,6 +11,7 @@ export interface ItemRecetaInput {
   tipoTerapia?: string;
   sesiones?: number;
   observaciones?: string;
+  estudio?: string;
 }
 
 export async function listarRecetasPorPaciente(pacienteId: string): Promise<Receta[]> {

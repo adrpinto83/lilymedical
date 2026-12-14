@@ -11,6 +11,7 @@ import {
   abrirPdfMiPlan,
 } from "../../services/portal";
 import { getErrorMessage } from "../../services/api";
+import { COLOR_TIPO_RECETA, ETIQUETA_TIPO_RECETA } from "../../types";
 
 export function PortalDocumentosPage() {
   const [documentos, setDocumentos] = useState<MisDocumentos | null>(null);
@@ -41,9 +42,7 @@ export function PortalDocumentosPage() {
                   <div>
                     <p className="font-medium text-slate-900">
                       {r.numeroReceta}{" "}
-                      <Badge color={r.tipo === "MEDICAMENTO" ? "blue" : "green"}>
-                        {r.tipo === "MEDICAMENTO" ? "Medicamentos" : "Orden de terapia"}
-                      </Badge>
+                      <Badge color={COLOR_TIPO_RECETA[r.tipo]}>{ETIQUETA_TIPO_RECETA[r.tipo]}</Badge>
                     </p>
                     <p className="text-slate-500">{format(new Date(r.fecha), "dd/MM/yyyy")}</p>
                   </div>

@@ -95,6 +95,7 @@ enum AccionLog {
 enum TipoReceta {
   MEDICAMENTO
   ORDEN_TERAPIA
+  ORDEN_ESTUDIOS // Rx, RM, laboratorio, EMG, etc.
 }
 
 // ============================================================
@@ -706,7 +707,9 @@ model ItemReceta {
   // Campos para tipo ORDEN_TERAPIA
   tipoTerapia   String?
   sesiones      Int?
-  observaciones String?
+  observaciones String? // también indicaciones/preparación de un estudio
+  // Campo para tipo ORDEN_ESTUDIOS
+  estudio       String?
 
   receta Receta @relation(fields: [recetaId], references: [id], onDelete: Cascade)
 
@@ -755,6 +758,7 @@ model PlantillaReceta {
   tipoTerapia   String?
   sesiones      Int?
   observaciones String?
+  estudio       String?
   createdAt     DateTime   @default(now())
 
   usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)

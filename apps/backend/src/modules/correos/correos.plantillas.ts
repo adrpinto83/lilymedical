@@ -384,7 +384,7 @@ export function recetaEnviada(
   p: Persona,
   receta: {
     numero: string;
-    tipo: "MEDICAMENTO" | "ORDEN_TERAPIA";
+    tipo: "MEDICAMENTO" | "ORDEN_TERAPIA" | "ORDEN_ESTUDIOS";
     fecha: Date;
     medico: string;
     vencimiento?: Date | null;
@@ -392,24 +392,28 @@ export function recetaEnviada(
   },
   consultorio: DatosConsultorio
 ): CorreoGenerado {
-  const esTerapia = receta.tipo === "ORDEN_TERAPIA";
+  const textos = {
+    MEDICAMENTO: { tipo: "Récipe de medicamentos", titulo: "Tu récipe médico", documento: "el récipe", donde: "en la farmacia" },
+    ORDEN_TERAPIA: { tipo: "Orden de terapia", titulo: "Tu orden de terapia", documento: "la orden de terapia", donde: "en el centro de terapia" },
+    ORDEN_ESTUDIOS: { tipo: "Orden de exámenes", titulo: "Tu orden de exámenes", documento: "la orden de exámenes", donde: "en el laboratorio o centro de imágenes" },
+  }[receta.tipo];
   const filas: Array<[string, string]> = [
     ["Número", esc(receta.numero)],
-    ["Tipo", esTerapia ? "Orden de terapia" : "Récipe de medicamentos"],
+    ["Tipo", textos.tipo],
     ["Fecha", esc(fechaCorta(receta.fecha))],
     ["Emitido por", esc(receta.medico)],
   ];
   if (receta.vencimiento) filas.push(["Válido hasta", esc(fechaSinHora(receta.vencimiento))]);
   return correo({
-    subject: `${esTerapia ? "Tu orden de terapia" : "Tu récipe médico"} ${receta.numero}`,
-    titulo: esTerapia ? "Tu orden de terapia" : "Tu récipe médico",
+    subject: `${textos.titulo} ${receta.numero}`,
+    titulo: textos.titulo,
     preencabezado: `Documento ${receta.numero} adjunto en PDF.`,
     consultorio,
     cuerpo: `
       ${parrafo(`Hola ${esc(p.nombres)},`)}
-      ${parrafo(`Te enviamos adjunto en PDF ${esTerapia ? "la orden de terapia" : "el récipe"} que se te indicó en consulta:`)}
+      ${parrafo(`Te enviamos adjunto en PDF ${textos.documento} que se te indicó en consulta:`)}
       ${recuadro(filas)}
-      ${parrafo("Puedes imprimirlo o mostrarlo desde tu teléfono en la farmacia o centro de terapia. El código QR permite verificar que es auténtico.")}
+      ${parrafo(`Puedes imprimirlo o mostrarlo desde tu teléfono ${textos.donde}. El código QR permite verificar que es auténtico.`)}
       ${boton("Verificar autenticidad", urlApp(`/verificar/${receta.codigoVerificacion}`))}
       ${nota("Sigue las indicaciones tal como fueron prescritas. Si tienes dudas o presentas alguna reacción, respóndenos este correo.")}`,
   });
