@@ -110,7 +110,7 @@ export function HistoriaClinicaPanel({
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Resumen titulo="Diagnóstico">
-          <span className="line-clamp-2">{historia.diagnosticoPrincipal || "Sin registrar"}</span>
+          <span className="line-clamp-2 whitespace-pre-line">{historia.diagnosticoPrincipal || "Sin registrar"}</span>
           {historia.codigoCIE10 && <Badge color="blue">{historia.codigoCIE10}</Badge>}
         </Resumen>
         <Resumen titulo="Sesiones realizadas">

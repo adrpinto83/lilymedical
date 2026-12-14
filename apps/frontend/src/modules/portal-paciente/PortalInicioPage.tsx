@@ -73,7 +73,7 @@ export function PortalInicioPage() {
         </CardHeader>
         <CardBody>
           {resumen?.diagnosticoPrincipal ? (
-            <p className="text-sm text-slate-800">
+            <p className="whitespace-pre-line text-sm text-slate-800">
               {resumen.diagnosticoPrincipal}
               {resumen.codigoCIE10 && <span className="text-slate-500"> ({resumen.codigoCIE10})</span>}
             </p>

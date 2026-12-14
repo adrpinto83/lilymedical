@@ -201,7 +201,12 @@ export function HistoriaDatosForm({
 
       <Seccion titulo="Diagnóstico y plan">
         <Celda ancho={3}>
-          <Input label="IDX (diagnóstico)" placeholder="ej. Lesión de N. cubital (I)" {...campo("diagnosticoPrincipal")} />
+          <TextoLargo
+            label="IDX (diagnóstico)"
+            filas={3}
+            placeholder={"1) Lesión de N. cubital (I)\n2) Síndrome del túnel carpiano (D)"}
+            {...campo("diagnosticoPrincipal")}
+          />
         </Celda>
         <Celda ancho={1}>
           <Input label="CIE-10" placeholder="ej. G56.2" {...campo("codigoCIE10")} />
