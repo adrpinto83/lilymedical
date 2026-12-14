@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import {
+  TamanoPdf,
   dibujarEncabezadoTarjeta,
   dibujarLineaCredenciales,
   dibujarCajaContenido,
@@ -24,14 +25,26 @@ const ETIQUETA_RECIPE: Record<RecetaConDetalle["tipo"], string> = {
   ORDEN_ESTUDIOS: "Orden de exámenes",
 };
 
+// La orden de exámenes es una sola tarjeta de media carta (la preparación
+// va debajo de cada estudio); récipes y órdenes de terapia llevan dos.
+export function tamanoPdfReceta(tipo: RecetaConDetalle["tipo"]): TamanoPdf {
+  return tipo === "ORDEN_ESTUDIOS" ? "MEDIA_CARTA" : "CARTA_DOS_TARJETAS";
+}
+
 // Hoja carta horizontal con dos tarjetas de media carta, igual que el
 // talonario físico: a la izquierda el récipe (qué se indica) y a la derecha
 // las indicaciones (cómo usarlo). Se imprimen juntas y se cortan por la mitad.
+// El documento debe crearse con `tamanoPdfReceta(receta.tipo)`.
 export async function generarRecetaPdf(
   doc: PDFKit.PDFDocument,
   receta: RecetaConDetalle,
   membrete: Membrete
 ) {
+  if (receta.tipo === "ORDEN_ESTUDIOS") {
+    await dibujarTarjeta(doc, receta, membrete, ETIQUETA_RECIPE[receta.tipo], dibujarOrdenEstudios(doc, receta));
+    return;
+  }
+
   await dibujarTarjeta(doc, receta, membrete, ETIQUETA_RECIPE[receta.tipo], dibujarRecipe(doc, receta));
 
   doc.save();
@@ -100,20 +113,12 @@ function dibujarDetalle(doc: PDFKit.PDFDocument, partes: (string | null | undefi
 // presentación, tipo de terapia y número de sesiones, o el estudio).
 function dibujarRecipe(doc: PDFKit.PDFDocument, receta: RecetaConDetalle) {
   return (y: number) => {
-    if (receta.diagnostico) {
-      doc.font("Body-Bold").fillColor("#15304a").fontSize(8).text("Diagnóstico", BOX_X, y);
-      doc.font("Body").fillColor("#4c6478").fontSize(9).text(receta.diagnostico, BOX_X, doc.y, {
-        width: BOX_ANCHO,
-      });
-      y = doc.y + 8;
-    }
+    y = dibujarDiagnostico(doc, receta, y);
 
     receta.items.forEach((item, index) => {
       if (receta.tipo === "MEDICAMENTO") {
         dibujarTitulo(doc, index, item.medicamento ?? "—", y);
         dibujarDetalle(doc, [item.presentacion]);
-      } else if (receta.tipo === "ORDEN_ESTUDIOS") {
-        dibujarTitulo(doc, index, item.estudio ?? "—", y);
       } else {
         dibujarTitulo(doc, index, item.tipoTerapia ?? "—", y);
         dibujarDetalle(doc, [item.sesiones ? `${item.sesiones} sesiones` : null]);
@@ -133,6 +138,20 @@ function dibujarRecipe(doc: PDFKit.PDFDocument, receta: RecetaConDetalle) {
   };
 }
 
+// Tarjeta única de la orden de exámenes: diagnóstico, cada estudio con su
+// preparación debajo y las indicaciones generales.
+function dibujarOrdenEstudios(doc: PDFKit.PDFDocument, receta: RecetaConDetalle) {
+  return (y: number) => {
+    y = dibujarDiagnostico(doc, receta, y);
+    receta.items.forEach((item, index) => {
+      dibujarTitulo(doc, index, item.estudio ?? "—", y);
+      dibujarDetalle(doc, [item.observaciones]);
+      y = doc.y + 8;
+    });
+    dibujarIndicacionesGenerales(doc, receta, y);
+  };
+}
+
 // Mitad derecha: cómo usar cada ítem (dosis, frecuencia, duración u
 // observaciones de la terapia o preparación del estudio) y las indicaciones
 // generales.
@@ -142,9 +161,6 @@ function dibujarIndicaciones(doc: PDFKit.PDFDocument, receta: RecetaConDetalle) 
       if (receta.tipo === "MEDICAMENTO") {
         dibujarTitulo(doc, index, item.medicamento ?? "—", y);
         dibujarDetalle(doc, [item.dosis, item.frecuencia, item.duracion]);
-      } else if (receta.tipo === "ORDEN_ESTUDIOS") {
-        dibujarTitulo(doc, index, item.estudio ?? "—", y);
-        dibujarDetalle(doc, [item.observaciones]);
       } else {
         dibujarTitulo(doc, index, item.tipoTerapia ?? "—", y);
         dibujarDetalle(doc, [item.observaciones]);
@@ -152,13 +168,25 @@ function dibujarIndicaciones(doc: PDFKit.PDFDocument, receta: RecetaConDetalle) 
       y = doc.y + 8;
     });
 
-    if (receta.indicacionesGenerales) {
-      doc.font("Body-Bold").fillColor("#15304a").fontSize(8).text("Indicaciones generales", BOX_X, y, {
-        width: BOX_ANCHO,
-      });
-      doc.font("Body").fillColor("#4c6478").fontSize(9).text(receta.indicacionesGenerales, BOX_X, doc.y, {
-        width: BOX_ANCHO,
-      });
-    }
+    dibujarIndicacionesGenerales(doc, receta, y);
   };
+}
+
+function dibujarDiagnostico(doc: PDFKit.PDFDocument, receta: RecetaConDetalle, y: number) {
+  if (!receta.diagnostico) return y;
+  doc.font("Body-Bold").fillColor("#15304a").fontSize(8).text("Diagnóstico", BOX_X, y);
+  doc.font("Body").fillColor("#4c6478").fontSize(9).text(receta.diagnostico, BOX_X, doc.y, {
+    width: BOX_ANCHO,
+  });
+  return doc.y + 8;
+}
+
+function dibujarIndicacionesGenerales(doc: PDFKit.PDFDocument, receta: RecetaConDetalle, y: number) {
+  if (!receta.indicacionesGenerales) return;
+  doc.font("Body-Bold").fillColor("#15304a").fontSize(8).text("Indicaciones generales", BOX_X, y, {
+    width: BOX_ANCHO,
+  });
+  doc.font("Body").fillColor("#4c6478").fontSize(9).text(receta.indicacionesGenerales, BOX_X, doc.y, {
+    width: BOX_ANCHO,
+  });
 }

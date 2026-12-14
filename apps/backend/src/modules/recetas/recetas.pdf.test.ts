@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { generarPdfEnMemoria } from "../../lib/pdf";
-import { generarRecetaPdf } from "./recetas.pdf";
+import { generarRecetaPdf, tamanoPdfReceta } from "./recetas.pdf";
 
 const membrete = { medicoNombre: "Lilia", medicoApellido: "Figuera", tituloProfesional: "Médico Fisiatra", colegiatura: "73766" };
 const paginas = (pdf: Buffer) => (pdf.toString("latin1").match(/\/Type \/Page\b/g) ?? []).length;
@@ -25,7 +25,7 @@ describe("PDF de récipe", () => {
     expect(paginas(pdf)).toBe(1);
   });
 
-  it("la orden de exámenes sale en una hoja con los estudios y su preparación", async () => {
+  it("la orden de exámenes es una sola tarjeta de media carta con los estudios y su preparación", async () => {
     const orden = {
       tipo: "ORDEN_ESTUDIOS",
       codigoVerificacion: "def",
@@ -41,7 +41,9 @@ describe("PDF de récipe", () => {
         { estudio: "EMG y estudio de conducción nerviosa de miembros superiores", observaciones: null },
       ],
     } as never;
-    const pdf = await generarPdfEnMemoria("CARTA_DOS_TARJETAS", (doc) => generarRecetaPdf(doc, orden, membrete));
+    expect(tamanoPdfReceta("ORDEN_ESTUDIOS")).toBe("MEDIA_CARTA");
+    const pdf = await generarPdfEnMemoria("MEDIA_CARTA", (doc) => generarRecetaPdf(doc, orden, membrete));
     expect(paginas(pdf)).toBe(1);
+    expect(pdf.toString("latin1")).toContain("/MediaBox [0 0 396 612]");
   });
 });

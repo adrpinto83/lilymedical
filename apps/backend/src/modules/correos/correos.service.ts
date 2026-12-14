@@ -4,7 +4,7 @@ import { HttpError } from "../../lib/http-error";
 import { AdjuntoEmail, correoConfigurado, enviarEmail } from "../../lib/mailer";
 import { generarPdfEnMemoria, Membrete } from "../../lib/pdf";
 import { construirMembrete } from "../perfil-medico/perfil-medico.service";
-import { generarRecetaPdf } from "../recetas/recetas.pdf";
+import { generarRecetaPdf, tamanoPdfReceta } from "../recetas/recetas.pdf";
 import { generarConstanciaPdf } from "../constancias/constancias.pdf";
 import { generarPlanEjerciciosPdf } from "../planes-ejercicios/planes-ejercicios.pdf";
 import { generarFacturaPdf } from "../facturacion/facturacion.pdf";
@@ -382,7 +382,7 @@ export async function enviarRecetaPorCorreo(recetaId: string): Promise<Resultado
   const para = exigirCorreo(receta.paciente.email);
 
   const membrete = await construirMembrete(receta.medicoId);
-  const archivo = await generarPdfEnMemoria("CARTA_DOS_TARJETAS", (doc) => generarRecetaPdf(doc, receta, membrete));
+  const archivo = await generarPdfEnMemoria(tamanoPdfReceta(receta.tipo), (doc) => generarRecetaPdf(doc, receta, membrete));
   const correo = plantillas.recetaEnviada(
     receta.paciente,
     {

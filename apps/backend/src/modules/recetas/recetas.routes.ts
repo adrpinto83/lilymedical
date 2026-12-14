@@ -8,7 +8,7 @@ import { construirMembrete } from "../perfil-medico/perfil-medico.service";
 import * as correos from "../correos/correos.service";
 import { crearRecetaSchema } from "./recetas.schema";
 import * as recetasService from "./recetas.service";
-import { generarRecetaPdf } from "./recetas.pdf";
+import { generarRecetaPdf, tamanoPdfReceta } from "./recetas.pdf";
 
 const router = Router();
 
@@ -28,7 +28,7 @@ router.post("/", auditLog("CREAR"), validateBody(crearRecetaSchema), async (req,
 router.get("/:id/pdf", auditLog("VER"), async (req, res) => {
   const receta = await recetasService.obtenerRecetaParaPdf(req.params.id);
   const membrete = await construirMembrete(receta.medicoId);
-  const doc = crearDocumentoPdf("CARTA_DOS_TARJETAS");
+  const doc = crearDocumentoPdf(tamanoPdfReceta(receta.tipo));
   enviarPdfComoRespuesta(doc, res, `${receta.numeroReceta}.pdf`);
   await generarRecetaPdf(doc, receta, membrete);
   doc.end();

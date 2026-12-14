@@ -4,7 +4,7 @@ import { roleGuard } from "../../middleware/roleGuard";
 import { validateBody } from "../../middleware/validate";
 import { crearDocumentoPdf, enviarPdfComoRespuesta } from "../../lib/pdf";
 import { construirMembrete } from "../perfil-medico/perfil-medico.service";
-import { generarRecetaPdf } from "../recetas/recetas.pdf";
+import { generarRecetaPdf, tamanoPdfReceta } from "../recetas/recetas.pdf";
 import { generarConstanciaPdf } from "../constancias/constancias.pdf";
 import { generarPlanEjerciciosPdf } from "../planes-ejercicios/planes-ejercicios.pdf";
 import { actualizarMiPerfilSchema } from "./portal-paciente.schema";
@@ -45,7 +45,7 @@ router.get("/documentos", async (req, res) => {
 router.get("/documentos/recetas/:id/pdf", async (req, res) => {
   const receta = await portalService.obtenerMiRecetaParaPdf(req.user!.sub, req.params.id);
   const membrete = await construirMembrete(receta.medicoId);
-  const doc = crearDocumentoPdf("CARTA_DOS_TARJETAS");
+  const doc = crearDocumentoPdf(tamanoPdfReceta(receta.tipo));
   enviarPdfComoRespuesta(doc, res, `${receta.numeroReceta}.pdf`);
   await generarRecetaPdf(doc, receta, membrete);
   doc.end();
